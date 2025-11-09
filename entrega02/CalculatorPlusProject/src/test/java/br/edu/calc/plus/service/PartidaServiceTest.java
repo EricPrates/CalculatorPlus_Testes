@@ -22,7 +22,7 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class PartidaServiceTest {
@@ -94,6 +94,7 @@ class PartidaServiceTest {
         user.setId(2);
         user.setNome("Teste");
         user.setPartidaList(partidasMockadas);
+        partida1.setUsuario(user);
     }
     @Test
     void getMeusJogosDeveRetornarPartidas() {
@@ -127,7 +128,7 @@ class PartidaServiceTest {
 
     }
     @Test
-    void getUsuarioNaoCOmpetiu() {
+    void getUsuarioNaoCompetiu() {
         when(pDao.getUsuarioCompetil(anyInt(), any(LocalDateTime.class),any(LocalDateTime.class))).thenReturn(0L);
         Boolean resposta = partidaService.userJaCompetiuHoje(user.getId());
 
@@ -137,7 +138,21 @@ class PartidaServiceTest {
     }
 
     @Test
-    void iniciarPartida() {
+    void iniciarPartidaComJogos() throws Exception {
+        when(uDao.getById(user.getId())).thenReturn(user);
+        when(pDao.save(any(Partida.class))).thenReturn(partida1);
+        when(jogoService.criarJogosAleatorio(10, user.getId())).thenReturn(jogoList);
+
+        Partida resultado = partidaService.iniciarPartida(user.getId());
+
+        Assertions.assertNotNull(resultado);
+        Assertions.assertEquals(user, resultado.getUsuario());
+        Assertions.assertEquals(jogoList, resultado.getJogoList());
+        verify(pDao, times(2)).save(any(Partida.class));
+        verify(jDao, times(jogoList.size())).save(any(Jogo.class));
+        verify(uDao).getById(user.getId());
+        verify(jogoService).criarJogosAleatorio(10, user.getId());
+
     }
 
     @Test
