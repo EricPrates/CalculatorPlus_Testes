@@ -1,15 +1,5 @@
 package br.edu.calc.plus.service;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.List;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import br.edu.calc.plus.domain.Jogo;
 import br.edu.calc.plus.domain.Partida;
 import br.edu.calc.plus.domain.dto.JogoListDTO;
@@ -18,6 +8,15 @@ import br.edu.calc.plus.repo.JogoRepo;
 import br.edu.calc.plus.repo.PartidaRepo;
 import br.edu.calc.plus.repo.UsuarioRepo;
 import br.edu.calc.plus.util.Util;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 public class PartidaService {
@@ -33,6 +32,8 @@ public class PartidaService {
 
 	@Autowired
 	private JogoService jogoService;
+
+
 
 	public String getPremioUsers() {
 		try {

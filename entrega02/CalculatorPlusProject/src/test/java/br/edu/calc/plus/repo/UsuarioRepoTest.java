@@ -34,10 +34,6 @@ class UsuarioRepoTest {
         Assertions.assertNotNull(encontrado);
         Assertions.assertEquals("Eric", encontrado.get().getNome());
 
-
-
-
-
     }
 
     @Test
