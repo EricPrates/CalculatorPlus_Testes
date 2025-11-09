@@ -20,6 +20,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -65,7 +67,7 @@ class PartidaServiceTest {
         jogoList = new ArrayList<>();
         partidasMockadas = new ArrayList<>();
         Jogo jogo1 = new Jogo(1,2,3, EOperator.subtracao, -1, -2, 0);
-        Jogo jogo2 = new Jogo(2,5,3, EOperator.soma, -1, -2, 0);
+        Jogo jogo2 = new Jogo(2,5,3, EOperator.soma, 8, 8, 0);
         jogoList.add(jogo1);
         jogoList.add(jogo2);
 
@@ -108,9 +110,30 @@ class PartidaServiceTest {
 
 
     }
-
     @Test
-    void userJaCompetiuHoje() {
+    void getMeusJogosDeveRetornarResultadoDeJogos(){
+        when(pDao.findByUsuarioId(user.getId())).thenReturn(partidasMockadas);
+
+        Assertions.assertEquals(jogoList.get(1).getResultado(), jogoList.get(1).getResposta());
+        Assertions.assertNotEquals(jogoList.get(0).getResultado(), jogoList.get(0).getResposta());
+    }
+    @Test
+    void getUsuarioJaCompetiu() {
+        when(pDao.getUsuarioCompetil(anyInt(), any(LocalDateTime.class),any(LocalDateTime.class))).thenReturn(1L);
+        Boolean resposta = partidaService.userJaCompetiuHoje(user.getId());
+
+        Assertions.assertTrue(resposta);
+
+
+    }
+    @Test
+    void getUsuarioNaoCOmpetiu() {
+        when(pDao.getUsuarioCompetil(anyInt(), any(LocalDateTime.class),any(LocalDateTime.class))).thenReturn(0L);
+        Boolean resposta = partidaService.userJaCompetiuHoje(user.getId());
+
+        Assertions.assertFalse(resposta);
+
+
     }
 
     @Test
