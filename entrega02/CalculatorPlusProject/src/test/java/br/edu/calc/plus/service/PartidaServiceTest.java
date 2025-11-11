@@ -114,9 +114,15 @@ class PartidaServiceTest {
     @Test
     void getMeusJogosDeveRetornarResultadoDeJogos(){
         when(pDao.findByUsuarioId(user.getId())).thenReturn(partidasMockadas);
+        
+        List<JogoListDTO> resultado = partidaService.getMeusJogos(user.getId());
 
+        // Verifica que o jogo2 tem acerto (resultado == resposta)
         Assertions.assertEquals(jogoList.get(1).getResultado(), jogoList.get(1).getResposta());
+        // Verifica que o jogo1 tem erro (resultado != resposta)
         Assertions.assertNotEquals(jogoList.get(0).getResultado(), jogoList.get(0).getResposta());
+        // Verifica que o método foi chamado
+        verify(pDao).findByUsuarioId(user.getId());
     }
     @Test
     void getUsuarioJaCompetiu() {

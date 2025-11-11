@@ -21,7 +21,7 @@ class UsuarioServiceTest {
     void ContarUsuarios(){
         when(uDao.count()).thenReturn(5L);
         long resposta = usuarioService.getCountUsers();
-        Assertions.assertEquals(resposta, uDao.count());
+        Assertions.assertEquals(5L, resposta);
 
     }
 }

@@ -30,14 +30,15 @@ class UsuarioRepoTest {
     @Test
     void testarBuscarUsuárioNome() {
         Optional<Usuario> encontrado = uDao.findByNome("Eric");
-        Assertions.assertNotNull(encontrado);
+        Assertions.assertTrue(encontrado.isPresent());
         Assertions.assertEquals("Eric", encontrado.get().getNome());
 
     }
 
     @Test
     void findByLogin() {
-        Optional<Usuario> encontrado = uDao.findByNome("Eric");
+        Optional<Usuario> encontrado = uDao.findByLogin("EricP");
+        Assertions.assertTrue(encontrado.isPresent());
         Assertions.assertEquals("EricP", encontrado.get().getLogin());
     }
 
