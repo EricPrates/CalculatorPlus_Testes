@@ -106,6 +106,28 @@ class JogoServiceTest {
         BigDecimal resultado = service.bonusInicial(EOperator.soma, 1);
         assertEquals(new BigDecimal("5.52"), resultado);
     }
+    @Test
+    void testeSomaInicialSomaComMenosQue10Acertos() throws Exception {
+
+        JogoService service = setupServiceComMocks(0.5, 8L);
+
+
+        BigDecimal resultado = service.bonusInicial(EOperator.soma, 1);
+
+        assertEquals(new BigDecimal("4.60"), resultado);
+    }
+
+    @Test
+    void testBonusInicialSubtracaoCom75Acertos() throws Exception {
+
+        JogoService service = setupServiceComMocks(0.3, 75L); //
+
+
+        BigDecimal resultado = service.bonusInicial(EOperator.subtracao, 1);
+
+
+        assertEquals(new BigDecimal("3.48"), resultado);
+    }
 
 
 

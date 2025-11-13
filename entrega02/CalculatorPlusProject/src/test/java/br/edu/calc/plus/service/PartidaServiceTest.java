@@ -122,8 +122,13 @@ class PartidaServiceTest {
 
         Assertions.assertEquals(jogoList.get(1).getResultado(), jogoList.get(1).getResposta());
 
+
         Assertions.assertNotEquals(jogoList.get(0).getResultado(), jogoList.get(0).getResposta());
 
+
+        Assertions.assertNotEquals(jogoList.get(0).getResultado(), jogoList.get(0).getResposta());
+  
+        verify(pDao).findByUsuarioId(user.getId());
     }
     @Test
     void getUsuarioJaCompetiu() {
