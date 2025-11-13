@@ -5,10 +5,10 @@ import br.edu.calc.plus.domain.Jogo;
 import br.edu.calc.plus.domain.Partida;
 import br.edu.calc.plus.domain.Usuario;
 import br.edu.calc.plus.domain.dto.JogoListDTO;
+import br.edu.calc.plus.domain.dto.RankingDTO;
 import br.edu.calc.plus.repo.JogoRepo;
 import br.edu.calc.plus.repo.PartidaRepo;
 import br.edu.calc.plus.repo.UsuarioRepo;
-import org.junit.experimental.theories.suppliers.TestedOn;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,7 +16,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.validation.Errors;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -226,7 +225,30 @@ class PartidaServiceTest {
     }
 
     @Test
-    void getRanking() {
-        
+    void getRankingComDados() {
+        RankingDTO r1 = new RankingDTO(1, "Maria", 500.0, 3L, 300L);
+        RankingDTO r2 = new RankingDTO(2, "João", 300.0, 2L, 400L);
+        RankingDTO r3 = new RankingDTO(2, "Pedro", 200.0, 1L, 100L);
+        List<RankingDTO> MockRanking = new ArrayList<>();
+        MockRanking.add(r1);
+        MockRanking.add(r2);
+        MockRanking.add(r3);
+
+        when(pDao.getRanking()).thenReturn(MockRanking);
+        List <RankingDTO> resultado = partidaService.getRanking();
+        Assertions.assertEquals(3, resultado.size());
+        Assertions.assertEquals("Maria", resultado.get(0).getNome());
+        Assertions.assertEquals(500, resultado.get(0).getBonusTotal());
+
+
+
+    }
+    @Test
+    void getRankingSemDados(){
+        when(pDao.getRanking()).thenReturn(new ArrayList<>() {
+        });
+        List<RankingDTO> resultado = partidaService.getRanking();
+
+        Assertions.assertNotNull(resultado);
     }
 }
