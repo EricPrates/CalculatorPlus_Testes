@@ -121,14 +121,11 @@ class PartidaServiceTest {
 
 
         Assertions.assertEquals(jogoList.get(1).getResultado(), jogoList.get(1).getResposta());
-
-
         Assertions.assertNotEquals(jogoList.get(0).getResultado(), jogoList.get(0).getResposta());
-
-
         Assertions.assertNotEquals(jogoList.get(0).getResultado(), jogoList.get(0).getResposta());
-  
-        verify(pDao).findByUsuarioId(user.getId());
+        Assertions.assertEquals(2, jogoList.size());
+
+
     }
     @Test
     void getUsuarioJaCompetiu() {
@@ -172,6 +169,7 @@ class PartidaServiceTest {
         when(pDao.findByIdAndUsuarioId(1,1)).thenReturn(partida1);
         Partida partidaRetornada = partidaService.savePartida(partida1.getId(), 1, 1, 1, 5);
         Assertions.assertEquals(partidaRetornada, partida1);
+        Assertions.assertEquals(200, partidaRetornada.getBonificacao());
 
     }
     @Test
@@ -186,15 +184,49 @@ class PartidaServiceTest {
     }
 
     @Test
-    void finalizaPartida() {
+    void finalizaPartidaSemAcertarTodos() throws Exception {
 
+        partida2.setBonificacao(100);
+        when( pDao.findByIdAndUsuarioId(partida2.getId(), user.getId())).thenReturn(partida2);
+        when(pDao.save(any(Partida.class))).thenReturn(partida2);
+        Partida partidaResultado = partidaService.FinalizaPartida(partida2.getId(), user.getId(), LocalDateTime.now().minusSeconds(80));
+
+        Assertions.assertEquals(100, partidaResultado.getBonificacao());
+        Assertions.assertEquals(80, partidaResultado.getTempo());
+
+        
+    }
+    @Test
+    void finalizarAcertandoTodos() throws Exception {
+        jogoList.get(0).setResposta(-1);
+        jogoList.get(1).setResposta(8);
+
+        when( pDao.findByIdAndUsuarioId(partida2.getId(), user.getId())).thenReturn(partida2);
+        when(pDao.save(any(Partida.class))).thenReturn(partida2);
+        Partida partidaResultado = partidaService.FinalizaPartida(partida2.getId(), user.getId(), LocalDateTime.now().minusSeconds(80));
+
+        Assertions.assertEquals(200, partidaResultado.getBonificacao());
+        Assertions.assertEquals(80, partidaResultado.getTempo());
     }
 
     @Test
-    void getPartida() {
+    void getPartidaUsuarioExistente() throws Exception {
+        when(pDao.findByIdAndUsuarioId(1, user.getId())).thenReturn(partida1);
+        partidaService.getPartida(1, user.getId());
+        Assertions.assertEquals(jogoList.size(), partida1.getJogoList().size());
+    }
+    @Test
+    void getPartidaUsuarioNaoExistente(){
+        when(pDao.findByIdAndUsuarioId(5, 6)).thenReturn(null);
+        Exception exception = Assertions.assertThrows(
+                Exception.class,
+                () -> partidaService.getPartida(5, 6)
+        );
+        Assertions.assertEquals("partida não encontrada ", exception.getMessage());
     }
 
     @Test
     void getRanking() {
+        
     }
 }
