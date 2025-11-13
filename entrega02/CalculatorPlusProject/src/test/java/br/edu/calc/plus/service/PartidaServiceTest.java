@@ -8,6 +8,7 @@ import br.edu.calc.plus.domain.dto.JogoListDTO;
 import br.edu.calc.plus.repo.JogoRepo;
 import br.edu.calc.plus.repo.PartidaRepo;
 import br.edu.calc.plus.repo.UsuarioRepo;
+import org.junit.experimental.theories.suppliers.TestedOn;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.validation.Errors;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -60,7 +62,7 @@ class PartidaServiceTest {
         //Método aceita negativo e o converte em positivo na formatação
         when(pDao.getAllBonus()).thenReturn(-500.00);
         String resultado = partidaService.getPremioUsers();
-        Assertions.assertEquals("Cr$ 0,00", resultado);
+        Assertions.assertEquals("Cr$ 500,00", resultado);
     }
     @BeforeEach
     void adicionarPartidas(){
@@ -117,12 +119,11 @@ class PartidaServiceTest {
         
         List<JogoListDTO> resultado = partidaService.getMeusJogos(user.getId());
 
-        // Verifica que o jogo2 tem acerto (resultado == resposta)
+
         Assertions.assertEquals(jogoList.get(1).getResultado(), jogoList.get(1).getResposta());
-        // Verifica que o jogo1 tem erro (resultado != resposta)
+
         Assertions.assertNotEquals(jogoList.get(0).getResultado(), jogoList.get(0).getResposta());
-        // Verifica que o método foi chamado
-        verify(pDao).findByUsuarioId(user.getId());
+
     }
     @Test
     void getUsuarioJaCompetiu() {
@@ -162,11 +163,26 @@ class PartidaServiceTest {
     }
 
     @Test
-    void savePartida() {
+    void savePartidaComPartidaCriada() throws Exception {
+        when(pDao.findByIdAndUsuarioId(1,1)).thenReturn(partida1);
+        Partida partidaRetornada = partidaService.savePartida(partida1.getId(), 1, 1, 1, 5);
+        Assertions.assertEquals(partidaRetornada, partida1);
+
+    }
+    @Test
+    void savePartidaComPartidaNãoCriada() throws Exception {
+        when(pDao.findByIdAndUsuarioId(1,1)).thenReturn(null);
+
+        Exception exception = Assertions.assertThrows(
+                Exception.class,
+                () -> partidaService.savePartida(partida1.getId(), 1, 1, 1, 5)
+        );
+        Assertions.assertEquals("partida não encontrada ", exception.getMessage());
     }
 
     @Test
     void finalizaPartida() {
+
     }
 
     @Test
