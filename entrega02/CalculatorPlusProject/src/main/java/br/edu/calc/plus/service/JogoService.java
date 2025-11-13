@@ -21,6 +21,7 @@ public class JogoService {
 
 	@Autowired
 	private JogoRepo jDao;
+	Random rand = new Random(new Date().getTime());
 
 	public String getAllErros() {
 
@@ -51,6 +52,13 @@ public class JogoService {
 		return values;
 	}
 
+	private double bonusUsuario(int id) {
+		final long tot = jDao.getAllAcertosUser( id );
+		double perc = (tot <= 10) ? 0
+				: (tot <= 50) ? 0.1 : (tot <= 100) ? 0.2 : (tot <= 150) ? 0.3 : (tot <= 200) ? 0.5 : 0.8;
+		return perc;
+	}
+
 	private double bonusOperacao(EOperator operador) {
 		if (operador == EOperator.soma) {
 			return 0.1;
@@ -66,15 +74,8 @@ public class JogoService {
 		return 0;
 	}
 
-	private double bonusUsuario(int id) {
-		final long tot = jDao.getAllAcertosUser( id );
-		double perc = (tot <= 10) ? 0
-				: (tot <= 50) ? 0.1 : (tot <= 100) ? 0.2 : (tot <= 150) ? 0.3 : (tot <= 200) ? 0.5 : 0.8;
-		return perc;
-	}
-
 	public BigDecimal bonusInicial(EOperator operador, int id) {
-		Random rand = new Random(new Date().getTime());
+
 		double valor = rand.nextDouble();
 		valor *= 9;
 		valor += bonusOperacao(operador);
