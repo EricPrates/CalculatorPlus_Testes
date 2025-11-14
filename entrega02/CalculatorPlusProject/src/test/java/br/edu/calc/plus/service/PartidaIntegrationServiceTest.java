@@ -83,6 +83,7 @@ public class PartidaIntegrationServiceTest {
         assertNotNull(partidaSalva);
 
     }
+    
     @Test
     void savePartidaIntegration() throws Exception {
         Partida partidaCriada = partidaService.iniciarPartida(usuario.getId());
@@ -104,13 +105,19 @@ public class PartidaIntegrationServiceTest {
         Assertions.assertFalse(partidaService.userJaCompetiuHoje(usuario.getId()));
     }
     @Test
-    void userJaCompetiuHojeComCompetcao() throws Exception {
+    void userJaCompetiuHojeComCompeticaoInicioDoDIa() throws Exception {
         Partida partida1 = new Partida();
-        partida1.setId(1);
-        partida1.setData(LocalDateTime.now().minusMinutes(120));
+        partida1.setData(LocalDate.now().atStartOfDay());
         partida1.setUsuario(usuario);
         partidaRepo.save(partida1);
         Assertions.assertTrue(partidaService.userJaCompetiuHoje(usuario.getId()));
     }
-
+    @Test
+    void userJaCompetiuHojeComCompeticaoantesDoInicio() throws Exception {
+        Partida partida1 = new Partida();
+        partida1.setData(LocalDate.now().atStartOfDay().minusSeconds(1));
+        partida1.setUsuario(usuario);
+        partidaRepo.save(partida1);
+        Assertions.assertFalse(partidaService.userJaCompetiuHoje(usuario.getId()));
+    }
 }
