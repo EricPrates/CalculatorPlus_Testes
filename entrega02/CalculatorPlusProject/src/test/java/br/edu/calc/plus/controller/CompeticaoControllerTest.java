@@ -78,7 +78,7 @@ class CompeticaoControllerTest {
     }
     @Test
     void deveExibirDetalhesDaPartida() throws Exception {
-      
+
         Usuario usuario = new Usuario();
         usuario.setId(1);
         usuario.setNome("Teste User");
@@ -110,5 +110,65 @@ class CompeticaoControllerTest {
 
 
     }
+    @Test
+    void deveRedirecionarQuandoPartidaNaoEncontrada() throws Exception {
+
+        when(logadoUtil.getIdUserLogado(authentication)).thenReturn(1);
+        when(partidaService.getPartida(999, 1)).thenThrow(new Exception("partida não encontrada"));
+
+
+        String viewName = competicaoController.detalhePartida(999, modelMap, authentication, redirectAttributes);
+
+
+        Assertions.assertEquals("redirect:/competicao", viewName);
+        Assertions.assertFalse(modelMap.containsAttribute("partida"));
+        Assertions.assertTrue(redirectAttributes.getFlashAttributes().containsKey("error"));
+
+
+        verify(logadoUtil).getIdUserLogado(authentication);
+        verify(partidaService).getPartida(999, 1);
+    }
+    @Test
+    void deveIniciarNovaPartidaQuandoUsuarioNaoCompetiuHoje() throws Exception {
+
+        Usuario usuario = new Usuario();
+        usuario.setId(1);
+        usuario.setNome("Teste User");
+
+        List<Jogo> jogos = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            jogos.add(new Jogo(i + 1, 10, 5, EOperator.soma, 15, -1111, 0.5));
+        }
+
+        Partida partida = new Partida();
+        partida.setId(1);
+        partida.setUsuario(usuario);
+        partida.setData(LocalDateTime.now());
+        partida.setBonificacao(0.0);
+        partida.setJogoList(jogos);
+
+        when(logadoUtil.getIdUserLogado(authentication)).thenReturn(1);
+        when(partidaService.userJaCompetiuHoje(1)).thenReturn(false);
+        when(partidaService.iniciarPartida(1)).thenReturn(partida);
+
+
+        String viewName = competicaoController.novoJogo(modelMap, authentication, redirectAttributes, session);
+
+
+        Assertions.assertEquals("jogar", viewName);
+        Assertions.assertTrue(modelMap.containsAttribute("idPartida"));
+        Assertions.assertTrue(modelMap.containsAttribute("jogo"));
+        Assertions.assertTrue(modelMap.containsAttribute("pergunta"));
+        Assertions.assertEquals(1, modelMap.get("idPartida"));
+        Assertions.assertEquals(1, modelMap.get("pergunta"));
+        Assertions.assertEquals(jogos.get(0), modelMap.get("jogo"));
+        Assertions.assertNotNull(session.getAttribute("tempoInicio"));
+
+
+        verify(logadoUtil).getIdUserLogado(authentication);
+        verify(partidaService).userJaCompetiuHoje(1);
+        verify(partidaService).iniciarPartida(1);
+    }
+
 
 }
