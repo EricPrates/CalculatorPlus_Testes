@@ -1,0 +1,114 @@
+package br.edu.calc.plus.controller;
+
+import br.edu.calc.plus.domain.EOperator;
+import br.edu.calc.plus.domain.Jogo;
+import br.edu.calc.plus.domain.Partida;
+import br.edu.calc.plus.domain.Usuario;
+import br.edu.calc.plus.domain.dto.JogoListDTO;
+import br.edu.calc.plus.service.JogoService;
+import br.edu.calc.plus.service.PartidaService;
+import br.edu.calc.plus.util.LogadoUtil;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.core.Authentication;
+import org.springframework.ui.ModelMap;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class CompeticaoControllerTest {
+
+    @Mock
+    private JogoService jogoService;
+
+    @Mock
+    private PartidaService partidaService;
+
+    @Mock
+    private LogadoUtil logadoUtil;
+
+    @Mock
+    private Authentication authentication;
+
+    @InjectMocks
+    private CompeticaoController competicaoController;
+
+    private ModelMap modelMap;
+    private RedirectAttributes redirectAttributes;
+    private MockHttpSession session;
+
+    @BeforeEach
+    void setUp() {
+        modelMap = new ModelMap();
+        redirectAttributes = new RedirectAttributesModelMap();
+        session = new MockHttpSession();
+    }
+
+    @Test
+    void deveListarPartidasDoUsuario() {
+
+        List<JogoListDTO> listaPartidas = new ArrayList<>();
+        listaPartidas.add(new JogoListDTO(1, LocalDateTime.now(), 100.0, 8, 2, 120L));
+        listaPartidas.add(new JogoListDTO(2, LocalDateTime.now(), 150.0, 10, 0, 90L));
+
+        when(logadoUtil.getIdUserLogado(authentication)).thenReturn(1);
+        when(partidaService.getMeusJogos(1)).thenReturn(listaPartidas);
+
+
+        String viewName = competicaoController.meusJogos(modelMap, authentication);
+
+
+        Assertions.assertEquals("minhasCompeticoes", viewName);
+        Assertions.assertTrue(modelMap.containsAttribute("lista"));
+        Assertions.assertEquals(listaPartidas, modelMap.get("lista"));
+        Assertions.assertEquals(2, listaPartidas.size());
+
+    }
+    @Test
+    void deveExibirDetalhesDaPartida() throws Exception {
+      
+        Usuario usuario = new Usuario();
+        usuario.setId(1);
+        usuario.setNome("Teste User");
+
+        List<Jogo> jogos = new ArrayList<>();
+        jogos.add(new Jogo(1, 10, 5, EOperator.soma, 15, 15, 0.5));
+        jogos.add(new Jogo(2, 20, 10, EOperator.subtracao, 10, 10, 0.2));
+
+        Partida partida = new Partida();
+        partida.setId(1);
+        partida.setUsuario(usuario);
+        partida.setData(LocalDateTime.now());
+        partida.setBonificacao(100.0);
+        partida.setJogoList(jogos);
+        partida.setTempo(120L);
+
+        when(logadoUtil.getIdUserLogado(authentication)).thenReturn(1);
+        when(partidaService.getPartida(1, 1)).thenReturn(partida);
+
+
+        String viewName = competicaoController.detalhePartida(1, modelMap, authentication, redirectAttributes);
+
+
+        Assertions.assertEquals("detalheJogo", viewName);
+        Assertions.assertTrue(modelMap.containsAttribute("partida"));
+        Assertions.assertEquals(partida, modelMap.get("partida"));
+        Assertions.assertEquals(1, partida.getId());
+        Assertions.assertEquals(2, partida.getJogoList().size());
+
+
+    }
+
+}

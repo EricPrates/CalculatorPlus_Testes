@@ -83,7 +83,7 @@ public class PartidaIntegrationServiceTest {
         assertNotNull(partidaSalva);
 
     }
-    
+
     @Test
     void savePartidaIntegration() throws Exception {
         Partida partidaCriada = partidaService.iniciarPartida(usuario.getId());
@@ -98,6 +98,7 @@ public class PartidaIntegrationServiceTest {
 
         Assertions.assertEquals(partidaCriada.getId(), partidaAtualizada.getId());
         Assertions.assertEquals(jogo.getResultado(), partidaAtualizada.getJogoList().get(0).getResultado());
+        Assertions.assertEquals(partidaService.getPartida(partidaCriada.getId(), usuario.getId()), partidaCriada);
     }
 @Test
     void userJaCompetiuHojeSemCompeticao(){
@@ -120,4 +121,12 @@ public class PartidaIntegrationServiceTest {
         partidaRepo.save(partida1);
         Assertions.assertFalse(partidaService.userJaCompetiuHoje(usuario.getId()));
     }
+    @Test
+    void finalizarPartida() throws Exception {
+        Partida part =  partidaService.iniciarPartida(usuario.getId());
+        Partida partidaFinalizada = partidaService.FinalizaPartida(part.getId(), usuario.getId(),part.getData());
+        Assertions.assertEquals(part, partidaFinalizada);
+        Assertions.assertEquals(partidaFinalizada, partidaService.getPartida(part.getId(), usuario.getId()));
+    }
+
 }
