@@ -69,4 +69,88 @@ class RankingControllerTest {
 
 
     }
+    @Test
+    void deveExibirRankingVazioQuandoNaoHaPartidas() {
+
+        List<RankingDTO> rankingVazio = new ArrayList<>();
+        when(partidaService.getRanking()).thenReturn(rankingVazio);
+
+
+        String viewName = rankingController.ranking(modelMap, authentication);
+
+
+        Assertions.assertEquals("ranking", viewName);
+        Assertions.assertTrue(modelMap.containsAttribute("lista"));
+
+        List<RankingDTO> lista = (List<RankingDTO>) modelMap.get("lista");
+        Assertions.assertEquals(0, lista.size());
+        Assertions.assertNotNull(lista);
+
+
+    }
+
+    @Test
+    void deveCarregarRankingComMultiplosUsuarios() {
+
+        for (int i = 1; i <= 10; i++) {
+            RankingDTO ranking = new RankingDTO(
+                    i,
+                    "Usuario " + i,
+                    1000.0 - (i * 50),
+                    10L - i,
+                    i * 2L
+            );
+            rankingMock.add(ranking);
+        }
+
+        when(partidaService.getRanking()).thenReturn(rankingMock);
+
+
+        String viewName = rankingController.ranking(modelMap, authentication);
+
+
+        Assertions.assertEquals("ranking", viewName);
+
+        List<RankingDTO> lista = (List<RankingDTO>) modelMap.get("lista");
+        Assertions.assertEquals(10, lista.size());
+
+
+        Assertions.assertEquals("Usuario 1", lista.get(0).getNome());
+        Assertions.assertEquals(950.0, lista.get(0).getBonusTotal());
+        Assertions.assertEquals("Usuario 10", lista.get(9).getNome());
+        Assertions.assertEquals(500.0, lista.get(9).getBonusTotal());
+
+
+    }
+    @Test
+    void deveRetornarViewCorreta() {
+
+        when(partidaService.getRanking()).thenReturn(rankingMock);
+
+        String viewName = rankingController.ranking(modelMap, authentication);
+
+
+        Assertions.assertEquals("ranking", viewName);
+        Assertions.assertNotEquals("home", viewName);
+        Assertions.assertNotEquals("competicao", viewName);
+    }
+
+    @Test
+    void deveAdicionarListaAoModel() {
+
+        RankingDTO usuario = new RankingDTO(1, "Teste", 500.0, 5L, 5L);
+        rankingMock.add(usuario);
+
+        when(partidaService.getRanking()).thenReturn(rankingMock);
+
+
+        rankingController.ranking(modelMap, authentication);
+
+
+        Assertions.assertTrue(modelMap.containsAttribute("lista"));
+        Assertions.assertFalse(modelMap.containsAttribute("ranking"));
+        Assertions.assertFalse(modelMap.containsAttribute("usuarios"));
+
+    }
+
 }
