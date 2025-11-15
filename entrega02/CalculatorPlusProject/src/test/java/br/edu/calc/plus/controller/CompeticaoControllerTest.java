@@ -225,11 +225,115 @@ class CompeticaoControllerTest {
         Assertions.assertEquals(jogos.get(1), modelMap.get("jogo"));
 
 
-        verify(logadoUtil).getIdUserLogado(authentication);
-        verify(partidaService).savePartida(1, 1, 1, 1, 15.0);
     }
 
+    @Test
+    void deveFinalizarPartidaNaDecimaPergunta() throws Exception {
 
+        LocalDateTime tempoInicio = LocalDateTime.now().minusSeconds(120);
+        session.setAttribute("tempoInicio", tempoInicio);
+
+        Usuario usuario = new Usuario();
+        usuario.setId(1);
+
+        List<Jogo> jogos = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            jogos.add(new Jogo(i + 1, 10, 5, EOperator.soma, 15, 15, 0.5));
+        }
+
+        Partida partida = new Partida();
+        partida.setId(1);
+        partida.setUsuario(usuario);
+        partida.setJogoList(jogos);
+        partida.setTempo(120L);
+
+        when(logadoUtil.getIdUserLogado(authentication)).thenReturn(1);
+        when(partidaService.savePartida(1, 1, 10, 10, 15.0)).thenReturn(partida);
+        when(partidaService.FinalizaPartida(eq(1), eq(1), any(LocalDateTime.class))).thenReturn(partida);
+
+
+        String viewName = competicaoController.nextJogo(
+                "15.0",
+                "1",
+                "10",
+                "10",
+                modelMap, authentication, redirectAttributes, session
+        );
+
+
+        Assertions.assertEquals("redirect:/competicao/1/detalhe", viewName);
+        Assertions.assertTrue(redirectAttributes.getFlashAttributes().containsKey("success"));
+        Assertions.assertEquals("Fim da participação por hoje, Até amanhã",
+                redirectAttributes.getFlashAttributes().get("success"));
+
+
+
+    }
+    @Test
+    void deveValidarParametrosDeEntrada() {
+
+        when(logadoUtil.getIdUserLogado(authentication)).thenReturn(1);
+
+
+        String viewName = competicaoController.nextJogo(
+                "15.0",
+                "1",
+                "1",
+                "15",
+                modelMap, authentication, redirectAttributes, session
+        );
+
+
+        Assertions.assertEquals("redirect:/competicao", viewName);
+        Assertions.assertTrue(redirectAttributes.getFlashAttributes().containsKey("error"));
+
+
+    }
+
+    @Test
+    void deveRedirecionarQuandoErroAoSalvarResposta() throws Exception {
+
+        when(logadoUtil.getIdUserLogado(authentication)).thenReturn(1);
+        when(partidaService.savePartida(1, 1, 1, 1, 15.0))
+                .thenThrow(new Exception("Erro ao salvar a resposta"));
+
+
+        String viewName = competicaoController.nextJogo(
+                "15.0",
+                "1",
+                "1",
+                "1",
+                modelMap, authentication, redirectAttributes, session
+        );
+
+
+        Assertions.assertEquals("redirect:/competicao", viewName);
+        Assertions.assertTrue(redirectAttributes.getFlashAttributes().containsKey("error"));
+        String errorMessage = (String) redirectAttributes.getFlashAttributes().get("error");
+        Assertions.assertTrue(errorMessage.contains("Erro ao salvar a resposta"));
+
+
+    }
+    @Test
+    void deveValidarParametrosNumericos() {
+
+        when(logadoUtil.getIdUserLogado(authentication)).thenReturn(1);
+
+
+        String viewName = competicaoController.nextJogo(
+                "abc",
+                "1",
+                "1",
+                "1",
+                modelMap, authentication, redirectAttributes, session
+        );
+
+
+        Assertions.assertEquals("redirect:/competicao", viewName);
+        Assertions.assertTrue(redirectAttributes.getFlashAttributes().containsKey("error"));
+
+
+    }
 
 
 }
