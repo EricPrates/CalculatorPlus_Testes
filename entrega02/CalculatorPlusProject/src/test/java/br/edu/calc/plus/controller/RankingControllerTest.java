@@ -152,5 +152,52 @@ class RankingControllerTest {
         Assertions.assertFalse(modelMap.containsAttribute("usuarios"));
 
     }
+    @Test
+    void deveExibirRankingComUsuarioUnico() {
+
+        RankingDTO unico = new RankingDTO(1, "Usuario Solitario", 2000.0, 20L, 0L);
+        rankingMock.add(unico);
+
+        when(partidaService.getRanking()).thenReturn(rankingMock);
+
+
+        String viewName = rankingController.ranking(modelMap, authentication);
+
+
+        Assertions.assertEquals("ranking", viewName);
+
+        List<RankingDTO> lista = (List<RankingDTO>) modelMap.get("lista");
+        Assertions.assertEquals(1, lista.size());
+        Assertions.assertEquals("Usuario Solitario", lista.get(0).getNome());
+        Assertions.assertEquals(2000.0, lista.get(0).getBonusTotal());
+        Assertions.assertEquals(20L, lista.get(0).getCompeticoes());
+
+    }
+
+    @Test
+    void deveExibirRankingComDiferentesPontuacoes() {
+
+        RankingDTO perfeito = new RankingDTO(1, "Perfeito", 5000.0, 50L, 0L);
+        RankingDTO medio = new RankingDTO(2, "Medio", 1000.0, 15L, 15L);
+        RankingDTO iniciante = new RankingDTO(3, "Iniciante", 100.0, 5L, 25L);
+
+        rankingMock.add(perfeito);
+        rankingMock.add(medio);
+        rankingMock.add(iniciante);
+
+        when(partidaService.getRanking()).thenReturn(rankingMock);
+
+
+        String viewName = rankingController.ranking(modelMap, authentication);
+
+
+        List<RankingDTO> lista = (List<RankingDTO>) modelMap.get("lista");
+
+
+        Assertions.assertEquals(3, lista.size());
+        Assertions.assertEquals(5000.0, lista.get(0).getBonusTotal());
+        Assertions.assertEquals(1000.0, lista.get(1).getBonusTotal());
+        Assertions.assertEquals(100.0, lista.get(2).getBonusTotal());
+    }
 
 }
