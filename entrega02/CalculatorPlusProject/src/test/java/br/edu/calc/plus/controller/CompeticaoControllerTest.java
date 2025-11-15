@@ -168,7 +168,68 @@ class CompeticaoControllerTest {
         verify(logadoUtil).getIdUserLogado(authentication);
         verify(partidaService).userJaCompetiuHoje(1);
         verify(partidaService).iniciarPartida(1);
+    }   @Test
+    void deveImpedirNovaPartidaQuandoUsuarioJaCompetiuHoje() throws Exception {
+
+        when(logadoUtil.getIdUserLogado(authentication)).thenReturn(1);
+        when(partidaService.userJaCompetiuHoje(1)).thenReturn(true);
+
+
+        String viewName = competicaoController.novoJogo(modelMap, authentication, redirectAttributes, session);
+
+
+        Assertions.assertEquals("redirect:/competicao", viewName);
+        Assertions.assertFalse(modelMap.containsAttribute("idPartida"));
+        Assertions.assertFalse(modelMap.containsAttribute("jogo"));
+        Assertions.assertFalse(modelMap.containsAttribute("pergunta"));
+        Assertions.assertTrue(redirectAttributes.getFlashAttributes().containsKey("success"));
+        Assertions.assertEquals("Já Participou da competição hoje!!! Aguarde até amanhã",
+                redirectAttributes.getFlashAttributes().get("success"));
+
     }
+    @Test
+    void deveSalvarRespostaEAvancarParaProximaPergunta() throws Exception {
+
+        Usuario usuario = new Usuario();
+        usuario.setId(1);
+
+        List<Jogo> jogos = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            jogos.add(new Jogo(i + 1, 10, 5, EOperator.soma, 15, -1111, 0.5));
+        }
+
+        Partida partida = new Partida();
+        partida.setId(1);
+        partida.setUsuario(usuario);
+        partida.setJogoList(jogos);
+
+        when(logadoUtil.getIdUserLogado(authentication)).thenReturn(1);
+        when(partidaService.savePartida(1, 1, 1, 1, 15.0)).thenReturn(partida);
+
+
+        String viewName = competicaoController.nextJogo(
+                "15.0",
+                "1",
+                "1",
+                "1",
+                modelMap, authentication, redirectAttributes, session
+        );
+
+
+        Assertions.assertEquals("jogar", viewName);
+        Assertions.assertTrue(modelMap.containsAttribute("idPartida"));
+        Assertions.assertTrue(modelMap.containsAttribute("jogo"));
+        Assertions.assertTrue(modelMap.containsAttribute("pergunta"));
+        Assertions.assertEquals(1, modelMap.get("idPartida"));
+        Assertions.assertEquals(2, modelMap.get("pergunta"));
+        Assertions.assertEquals(jogos.get(1), modelMap.get("jogo"));
+
+
+        verify(logadoUtil).getIdUserLogado(authentication);
+        verify(partidaService).savePartida(1, 1, 1, 1, 15.0);
+    }
+
+
 
 
 }
