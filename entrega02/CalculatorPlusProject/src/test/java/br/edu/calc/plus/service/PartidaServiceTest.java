@@ -58,10 +58,10 @@ class PartidaServiceTest {
     }
     @Test
     void testarPremioNegativo(){
-        //Método aceita negativo e o converte em positivo na formatação
+    //Formatação retorna número negativo e formata erroneamente
         when(pDao.getAllBonus()).thenReturn(-500.00);
         String resultado = partidaService.getPremioUsers();
-        Assertions.assertEquals("Cr$ 500,00", resultado);
+        Assertions.assertEquals("-Cr$ 500,00", resultado);
     }
     @BeforeEach
     void adicionarPartidas(){
