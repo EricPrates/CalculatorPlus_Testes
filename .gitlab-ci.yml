@@ -85,8 +85,11 @@ deploy-homolog:
     - ssh-keyscan -H $HOMOLOG_HOST >> ~/.ssh/known_hosts
   script:
     - cd ${PROJECT_DIR}
-    - scp -o StrictHostKeyChecking=no target/*.jar $HOMOLOG_USER@$HOMOLOG_HOST:/tmp/
-    - ssh -o StrictHostKeyChecking=no $HOMOLOG_USER@$HOMOLOG_HOST "mkdir -p /home/ubuntu/app && mv /tmp/*.jar /home/ubuntu/app/ && ./deploy-homolog.sh"
+    - ls -lh target/*.jar
+    - JAR_FILE=$(ls target/*.jar | head -n 1)
+    - echo "Copiando $JAR_FILE para servidor..."
+    - scp -v -o StrictHostKeyChecking=no $JAR_FILE $HOMOLOG_USER@$HOMOLOG_HOST:/tmp/calculator-plus.jar
+    - ssh -o StrictHostKeyChecking=no $HOMOLOG_USER@$HOMOLOG_HOST "ls -lh /tmp/calculator-plus.jar && mkdir -p /home/ubuntu/app && mv /tmp/calculator-plus.jar /home/ubuntu/app/ && cd /home/ubuntu && ./deploy-homolog.sh"
   only:
     - develop
 
@@ -105,7 +108,10 @@ deploy-prod:
     - ssh-keyscan -H $PROD_HOST >> ~/.ssh/known_hosts
   script:
     - cd ${PROJECT_DIR}
-    - scp -o StrictHostKeyChecking=no target/*.jar $PROD_USER@$PROD_HOST:/tmp/
-    - ssh -o StrictHostKeyChecking=no $PROD_USER@$PROD_HOST "mkdir -p /home/ec2-user/app && mv /tmp/*.jar /home/ec2-user/app/ && ./deploy-prod.sh"
+    - ls -lh target/*.jar
+    - JAR_FILE=$(ls target/*.jar | head -n 1)
+    - echo "Copiando $JAR_FILE para servidor..."
+    - scp -v -o StrictHostKeyChecking=no $JAR_FILE $PROD_USER@$PROD_HOST:/tmp/calculator-plus.jar
+    - ssh -o StrictHostKeyChecking=no $PROD_USER@$PROD_HOST "ls -lh /tmp/calculator-plus.jar && mkdir -p /home/ec2-user/app && mv /tmp/calculator-plus.jar /home/ec2-user/app/ && cd /home/ec2-user && ./deploy-prod.sh"
   only:
     - main
