@@ -78,11 +78,13 @@ deploy-homolog:
   dependencies:
     - package
   before_script:
-    - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
+    - "which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )"
     - eval $(ssh-agent -s)
-    - echo "$HOMOLOG_SSH_KEY" | tr -d '\r' | ssh-add -
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
+    - echo "$HOMOLOG_SSH_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    - ssh-add ~/.ssh/id_rsa
     - ssh-keyscan -H $HOMOLOG_HOST >> ~/.ssh/known_hosts
   script:
     - cd ${PROJECT_DIR}
@@ -90,6 +92,8 @@ deploy-homolog:
     - ssh -o StrictHostKeyChecking=no $HOMOLOG_USER@$HOMOLOG_HOST "mkdir -p /home/ubuntu/app && mv /tmp/*.jar /home/ubuntu/app/ && ./deploy-homolog.sh"
   only:
     - develop
+  rules:
+    - if: '$HOMOLOG_SSH_KEY && $CI_COMMIT_BRANCH == "develop"'
 
 deploy-prod:
   stage: deploy
@@ -103,8 +107,16 @@ deploy-prod:
     - chmod 700 ~/.ssh
     - ssh-keyscan -H $PROD_HOST >> ~/.ssh/known_hosts
   script:
-    - cd ${PROJECT_DIR}
-    - scp -o StrictHostKeyChecking=no target/*.jar $PROD_USER@$PROD_HOST:/tmp/
-    - ssh -o StrictHostKeyChecking=no $PROD_USER@$PROD_HOST "mkdir -p /home/ec2-user/app && mv /tmp/*.jar /home/ec2-user/app/ && ./deploy-prod.sh"
+    - |
+      cd ${PROJECT_DIR}
+      echo "Verificando JARs locais:"
+      ls -la target/*.jar
+      JAR_FILE=$(ls target/*.jar | head -1)
+      echo "Enviando JAR: $JAR_FILE"
+      scp -v -o StrictHostKeyChecking=no $JAR_FILE $PROD_USER@$PROD_HOST:/tmp/calculator-plus.jar
+      echo "Verificando se chegou no servidor:"
+      ssh -o StrictHostKeyChecking=no $PROD_USER@$PROD_HOST "ls -la /tmp/calculator-plus.jar && echo 'JAR encontrado' || echo 'JAR não chegou'"
+      ssh -o StrictHostKeyChecking=no $PROD_USER@$PROD_HOST "cd /home/ec2-user && ./deploy-prod.sh"
   only:
     - main
+  when: manual
