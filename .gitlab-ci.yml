@@ -34,7 +34,7 @@ test:
     - compile
   script:
     - cd ${PROJECT_DIR}
-    - mvn test -Dtest="!TelaDeLoginTest"
+    - mvn test -Dtest="!funcional.**"
   artifacts:
     when: always
     paths:

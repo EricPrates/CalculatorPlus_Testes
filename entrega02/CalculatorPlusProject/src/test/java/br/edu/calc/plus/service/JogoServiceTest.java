@@ -80,53 +80,48 @@ class JogoServiceTest {
         assertArrayEquals(expected, result);
     }
     private JogoService setupServiceComMocks(double valorAleatorio, long acertosUsuario) throws Exception {
-
         JogoService service = new JogoService();
         JogoRepo jogoRepoMock = mock(JogoRepo.class);
         Random randomMock = mock(Random.class);
+        
         when(randomMock.nextDouble()).thenReturn(valorAleatorio);
-        Field randField = JogoService.class.getDeclaredField("rand");
-        randField.setAccessible(true);
-        randField.set(service, randomMock);
-
-
-        Field jDaoField = JogoService.class.getDeclaredField("jDao");
-        jDaoField.setAccessible(true);
-        jDaoField.set(service, jogoRepoMock);
-
-
         when(jogoRepoMock.getAllAcertosUser(anyInt())).thenReturn(acertosUsuario);
+        
+        try {
+            Field randField = JogoService.class.getDeclaredField("rand");
+            randField.setAccessible(true);
+            randField.set(service, randomMock);
+
+            Field jDaoField = JogoService.class.getDeclaredField("jDao");
+            jDaoField.setAccessible(true);
+            jDaoField.set(service, jogoRepoMock);
+        } catch (NoSuchFieldException e) {
+            throw new RuntimeException("Erro ao configurar mocks via reflection: " + e.getMessage(), e);
+        }
 
         return service;
     }
     @Test
     void testBonusInicial() throws Exception {
-
         JogoService service = setupServiceComMocks(0.5, 75L);
         BigDecimal resultado = service.bonusInicial(EOperator.soma, 1);
-        assertEquals(new BigDecimal("5.52"), resultado);
+        assertEquals(0, new BigDecimal("5.52").compareTo(resultado), 
+            "Esperado 5.52 mas recebeu: " + resultado);
     }
     @Test
     void testeSomaInicialSomaComMenosQue10Acertos() throws Exception {
-
         JogoService service = setupServiceComMocks(0.5, 8L);
-
-
         BigDecimal resultado = service.bonusInicial(EOperator.soma, 1);
-
-        assertEquals(new BigDecimal("4.60"), resultado);
+        assertEquals(0, new BigDecimal("4.60").compareTo(resultado), 
+            "Esperado 4.60 mas recebeu: " + resultado);
     }
 
     @Test
     void testBonusInicialSubtracaoCom75Acertos() throws Exception {
-
-        JogoService service = setupServiceComMocks(0.3, 75L); //
-
-
+        JogoService service = setupServiceComMocks(0.3, 75L);
         BigDecimal resultado = service.bonusInicial(EOperator.subtracao, 1);
-
-
-        assertEquals(new BigDecimal("3.48"), resultado);
+        assertEquals(0, new BigDecimal("3.48").compareTo(resultado), 
+            "Esperado 3.48 mas recebeu: " + resultado);
     }
 
 
