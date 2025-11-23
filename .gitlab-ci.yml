@@ -90,7 +90,6 @@ deploy-homolog:
     - ssh -o StrictHostKeyChecking=no $HOMOLOG_USER@$HOMOLOG_HOST "mkdir -p /home/ubuntu/app && mv /tmp/*.jar /home/ubuntu/app/ && ./deploy-homolog.sh"
   only:
     - develop
-  when: manual
 
 deploy-prod:
   stage: deploy
@@ -109,4 +108,3 @@ deploy-prod:
     - ssh -o StrictHostKeyChecking=no $PROD_USER@$PROD_HOST "mkdir -p /home/ec2-user/app && mv /tmp/*.jar /home/ec2-user/app/ && ./deploy-prod.sh"
   only:
     - main
-  when: manual
