@@ -68,7 +68,7 @@ deploy-homolog:
     - chmod 700 ~/.ssh
     - ssh-keyscan -H $HOMOLOG_HOST >> ~/.ssh/known_hosts
   script:
-    - echo "Iniciando deploy Homologacao..."
+    - echo "Iniciando deploy AUTOMATICO Homologacao..."
     - scp -r target/*.jar $HOMOLOG_USER@$HOMOLOG_HOST:/home/ubuntu/target/
     - ssh $HOMOLOG_USER@$HOMOLOG_HOST "cd /home/ubuntu && ./deploy-homolog.sh"
 
@@ -86,7 +86,6 @@ deploy-prod:
     - chmod 700 ~/.ssh
     - ssh-keyscan -H $PROD_HOST >> ~/.ssh/known_hosts
   script:
-    - echo "Iniciando deploy Producao..."
+    - echo "Iniciando deploy AUTOMATICO Producao..."
     - scp -r target/*.jar $PROD_USER@$PROD_HOST:/home/ec2-user/target/
     - ssh $PROD_USER@$PROD_HOST "cd /home/ec2-user && ./deploy-prod.sh"
-  when: manual
