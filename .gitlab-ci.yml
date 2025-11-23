@@ -1,21 +1,112 @@
 image: maven:3.9.6-eclipse-temurin-17
 
 stages:
-  - debug
   - build
+  - test
+  - quality
+  - deploy
 
-debug:
-  stage: debug
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository -Dhttps.protocols=TLSv1.2"
+  PROJECT_DIR: "entrega02/CalculatorPlusProject"
+  PROJECT_NAME: "calculator-plus"
+
+cache:
+  key: "${CI_COMMIT_REF_SLUG}"
+  paths:
+    - .m2/repository/
+    - entrega02/CalculatorPlusProject/target/
+
+before_script:
+  - cd $PROJECT_DIR
+  - pwd
+  - ls -la
+
+build:
+  stage: build
   script:
-    - echo "Diretório atual:"
-    - pwd
-    - echo "Conteúdo do diretório:"
-    - ls -la
-    - echo "Busca específica por pom.xml:"
-    - find . -name "pom.xml" -type f
-    - echo "Estrutura completa do projeto:"
-    - find . -type f -name "*.java" -o -name "pom.xml" -o -name "*.yml" -o -name "*.yaml" | head -20
-    - echo "Verificação do git:"
-    - git log --oneline -5
-    - echo "Branch atual:"
-    - git branch -a
+    - mvn clean compile -DskipTests
+    - mvn package -DskipTests
+    - echo "JAR_NAME=$(mvn help:evaluate -Dexpression=project.build.finalName -q -DforceStdout).jar" >> ../../build.env
+  artifacts:
+    paths:
+      - target/*.jar
+    reports:
+      dotenv: build.env
+
+test:
+  stage: test
+  dependencies:
+    - build
+  script:
+    - mvn test
+  artifacts:
+    when: always
+    paths:
+      - target/surefire-reports/
+    reports:
+      junit: target/surefire-reports/*.xml
+
+quality:
+  stage: quality
+  dependencies:
+    - build
+  script:
+    - mvn checkstyle:checkstyle || echo "Checkstyle completed"
+    - mvn pmd:pmd || echo "PMD completed" 
+    - mvn spotbugs:spotbugs || echo "SpotBugs completed"
+  artifacts:
+    when: always
+    paths:
+      - target/site/
+      - target/checkstyle-result.xml
+      - target/pmd.xml
+      - target/spotbugs.xml
+    expire_in: 1 week
+  allow_failure: true
+
+deploy-homolog:
+  stage: deploy
+  dependencies:
+    - build
+  before_script:
+    - cd $PROJECT_DIR
+    - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client git -y )'
+    - eval $(ssh-agent -s)
+    - echo "$HOMOLOG_SSH_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan -H $HOMOLOG_HOST >> ~/.ssh/known_hosts
+    - chmod 600 ~/.ssh/known_hosts
+  script:
+    - echo "Iniciando deploy AUTOMATICO Homologacao..."
+    - ls -la target/*.jar
+    - scp -o StrictHostKeyChecking=no target/*.jar $HOMOLOG_USER@$HOMOLOG_HOST:/tmp/
+    - ssh -o StrictHostKeyChecking=no $HOMOLOG_USER@$HOMOLOG_HOST "mkdir -p /home/ubuntu/app && mv /tmp/*.jar /home/ubuntu/app/"
+    - ssh -o StrictHostKeyChecking=no $HOMOLOG_USER@$HOMOLOG_HOST "cd /home/ubuntu && chmod +x deploy-homolog.sh && ./deploy-homolog.sh"
+  only:
+    - develop
+  when: manual
+
+deploy-prod:
+  stage: deploy
+  dependencies:
+    - build
+  before_script:
+    - cd $PROJECT_DIR
+    - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client git -y )'
+    - eval $(ssh-agent -s)
+    - echo "$PROD_SSH_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan -H $PROD_HOST >> ~/.ssh/known_hosts
+    - chmod 600 ~/.ssh/known_hosts
+  script:
+    - echo "Iniciando deploy AUTOMATICO Producao..."
+    - ls -la target/*.jar
+    - scp -o StrictHostKeyChecking=no target/*.jar $PROD_USER@$PROD_HOST:/tmp/
+    - ssh -o StrictHostKeyChecking=no $PROD_USER@$PROD_HOST "mkdir -p /home/ec2-user/app && mv /tmp/*.jar /home/ec2-user/app/"
+    - ssh -o StrictHostKeyChecking=no $PROD_USER@$PROD_HOST "cd /home/ec2-user && chmod +x deploy-prod.sh && ./deploy-prod.sh"
+  only:
+    - main
+  when: manual
