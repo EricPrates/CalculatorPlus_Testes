@@ -31,14 +31,13 @@ test:
     - compile
   script:
     - cd ${PROJECT_DIR}
-    - mvn test -Dtest="!TelaDeLoginTest,!PartidaServiceTest#getPremioUsersComBonusExistenteComFormatacao,!PartidaServiceTest#getPremioUsersForNulo,!PartidaServiceTest#testarPremioNegativo,!JogoServiceTest#testBonusInicial,!JogoServiceTest#testBonusInicialSubtracaoCom75Acertos,!JogoServiceTest#testeSomaInicialSomaComMenosQue10Acertos" -Dmaven.test.failure.ignore=true
+    - mvn test -Dtest="!funcional.**"
   artifacts:
     when: always
     paths:
       - ${PROJECT_DIR}/target/surefire-reports/
     reports:
       junit: ${PROJECT_DIR}/target/surefire-reports/*.xml
-  allow_failure: true
 
 static-analysis:
   stage: static-analysis
@@ -46,9 +45,9 @@ static-analysis:
     - compile
   script:
     - cd ${PROJECT_DIR}
-    - mvn checkstyle:checkstyle -Dmaven.test.failure.ignore=true
-    - mvn pmd:pmd -Dmaven.test.failure.ignore=true
-    - mvn spotbugs:spotbugs -Dmaven.test.failure.ignore=true
+    - mvn checkstyle:checkstyle
+    - mvn pmd:pmd
+    - mvn spotbugs:spotbugs
   artifacts:
     when: always
     paths:
@@ -56,7 +55,6 @@ static-analysis:
       - ${PROJECT_DIR}/target/checkstyle-result.xml
       - ${PROJECT_DIR}/target/pmd.xml
       - ${PROJECT_DIR}/target/spotbugs.xml
-  allow_failure: true
 
 package:
   stage: test
@@ -79,17 +77,18 @@ deploy-homolog:
   before_script:
     - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
     - eval $(ssh-agent -s)
-    - echo "$HOMOLOG_SSH_KEY" | tr -d '\r' | ssh-add -
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
+    - echo "$HOMOLOG_SSH_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    - ssh-add ~/.ssh/id_rsa
     - ssh-keyscan -H $HOMOLOG_HOST >> ~/.ssh/known_hosts
   script:
     - cd ${PROJECT_DIR}
-    - scp -o StrictHostKeyChecking=no target/*.jar $HOMOLOG_USER@$HOMOLOG_HOST:/tmp/calculator-plus.jar
-    - ssh -o StrictHostKeyChecking=no $HOMOLOG_USER@$HOMOLOG_HOST "cd /home/ubuntu && ./deploy-homolog.sh"
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "develop"'
-      when: manual
+    - scp -o StrictHostKeyChecking=no target/*.jar $HOMOLOG_USER@$HOMOLOG_HOST:/tmp/
+    - ssh -o StrictHostKeyChecking=no $HOMOLOG_USER@$HOMOLOG_HOST "mkdir -p /home/ubuntu/app && mv /tmp/*.jar /home/ubuntu/app/ && ./deploy-homolog.sh"
+  only:
+    - develop
 
 deploy-prod:
   stage: deploy
@@ -98,14 +97,15 @@ deploy-prod:
   before_script:
     - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
     - eval $(ssh-agent -s)
-    - echo "$PROD_SSH_KEY" | tr -d '\r' | ssh-add -
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
+    - echo "$PROD_SSH_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    - ssh-add ~/.ssh/id_rsa
     - ssh-keyscan -H $PROD_HOST >> ~/.ssh/known_hosts
   script:
     - cd ${PROJECT_DIR}
-    - scp -o StrictHostKeyChecking=no target/*.jar $PROD_USER@$PROD_HOST:/tmp/calculator-plus.jar
-    - ssh -o StrictHostKeyChecking=no $PROD_USER@$PROD_HOST "cd /home/ec2-user && ./deploy-prod.sh"
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-      when: manual
+    - scp -o StrictHostKeyChecking=no target/*.jar $PROD_USER@$PROD_HOST:/tmp/
+    - ssh -o StrictHostKeyChecking=no $PROD_USER@$PROD_HOST "mkdir -p /home/ec2-user/app && mv /tmp/*.jar /home/ec2-user/app/ && ./deploy-prod.sh"
+  only:
+    - main
