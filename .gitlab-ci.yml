@@ -1,106 +1,93 @@
 image: maven:3.9.6-eclipse-temurin-17
 
 stages:
-  - build
+  - compile
   - test
-  - quality
+  - static-analysis
   - deploy
 
 variables:
   MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository -Dhttps.protocols=TLSv1.2"
   PROJECT_DIR: "entrega02/CalculatorPlusProject"
-  PROJECT_NAME: "calculator-plus"
 
 cache:
   key: "${CI_COMMIT_REF_SLUG}"
   paths:
     - .m2/repository/
-    - entrega02/CalculatorPlusProject/target/
+    - ${PROJECT_DIR}/target/
 
-.build-base:
-  before_script:
-    - echo "Trabalhando no diretório do projeto: $PROJECT_DIR"
-    - cd $PROJECT_DIR
-    - pwd
-build:
-  stage: build
+compile:
+  stage: compile
   script:
+    - cd ${PROJECT_DIR}
     - mvn clean compile -DskipTests
-    - mvn package -DskipTests
-    - echo "JAR_NAME=$(mvn help:evaluate -Dexpression=project.build.finalName -q -DforceStdout).jar" >> ../../build.env
+    - echo "COMPILATION_STATUS=SUCCESS" > ../../compile.env
   artifacts:
     paths:
-      - target/*.jar
+      - ${PROJECT_DIR}/target/classes/
     reports:
-      dotenv: ../../build.env
+      dotenv: ../../compile.env
 
 test:
   stage: test
   dependencies:
-    - build
+    - compile
   script:
-    - mvn test -Dtest="!TelaDeLoginTest" -Dmaven.test.failure.ignore=true
+    - cd ${PROJECT_DIR}
+    - mvn test -Dtest="!TelaDeLoginTest"
   artifacts:
     when: always
     paths:
-      - target/surefire-reports/
+      - ${PROJECT_DIR}/target/surefire-reports/
     reports:
-      junit: target/surefire-reports/*.xml
-  allow_failure: true
+      junit: ${PROJECT_DIR}/target/surefire-reports/*.xml
 
-test-core:
+static-analysis:
+  stage: static-analysis
+  dependencies:
+    - compile
+  script:
+    - cd ${PROJECT_DIR}
+    - mvn checkstyle:checkstyle
+    - mvn pmd:pmd
+    - mvn spotbugs:spotbugs
+  artifacts:
+    when: always
+    paths:
+      - ${PROJECT_DIR}/target/site/
+      - ${PROJECT_DIR}/target/checkstyle-result.xml
+      - ${PROJECT_DIR}/target/pmd.xml
+      - ${PROJECT_DIR}/target/spotbugs.xml
+
+package:
   stage: test
   dependencies:
-    - build
+    - compile
   script:
-    - |
-   
-      mvn test -Dtest="!TelaDeLoginTest,!PartidaServiceTest#getPremioUsersComBonusExistenteComFormatacao,!PartidaServiceTest#getPremioUsersForNulo,!PartidaServiceTest#testarPremioNegativo,!JogoServiceTest#testBonusInicial,!JogoServiceTest#testBonusInicialSubtracaoCom75Acertos,!JogoServiceTest#testeSomaInicialSomaComMenosQue10Acertos"
-    - echo "Testes executados executados"
+    - cd ${PROJECT_DIR}
+    - mvn package -DskipTests
+    - echo "JAR_NAME=$(mvn help:evaluate -Dexpression=project.build.finalName -q -DforceStdout).jar" > ../../package.env
   artifacts:
-    when: always
     paths:
-      - target/surefire-reports/
+      - ${PROJECT_DIR}/target/*.jar
     reports:
-      junit: target/surefire-reports/*.xml
-
-quality:
-  stage: quality
-  dependencies:
-    - build
-  script:
-    - mvn checkstyle:checkstyle || echo "Checkstyle completed"
-    - mvn pmd:pmd || echo "PMD completed" 
-    - mvn spotbugs:spotbugs || echo "SpotBugs completed"
-  artifacts:
-    when: always
-    paths:
-      - target/site/
-      - target/checkstyle-result.xml
-      - target/pmd.xml
-      - target/spotbugs.xml
-    expire_in: 1 week
-  allow_failure: true
+      dotenv: ../../package.env
 
 deploy-homolog:
   stage: deploy
   dependencies:
-    - build
+    - package
   before_script:
-    - cd $PROJECT_DIR
-    - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client git -y )'
+    - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
     - eval $(ssh-agent -s)
     - echo "$HOMOLOG_SSH_KEY" | tr -d '\r' | ssh-add -
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
     - ssh-keyscan -H $HOMOLOG_HOST >> ~/.ssh/known_hosts
-    - chmod 600 ~/.ssh/known_hosts
   script:
-    - echo "Iniciando deploy Homologacao..."
-    - ls -la target/*.jar
+    - cd ${PROJECT_DIR}
     - scp -o StrictHostKeyChecking=no target/*.jar $HOMOLOG_USER@$HOMOLOG_HOST:/tmp/
-    - ssh -o StrictHostKeyChecking=no $HOMOLOG_USER@$HOMOLOG_HOST "mkdir -p /home/ubuntu/app && mv /tmp/*.jar /home/ubuntu/app/"
-    - ssh -o StrictHostKeyChecking=no $HOMOLOG_USER@$HOMOLOG_HOST "cd /home/ubuntu && chmod +x deploy-homolog.sh && ./deploy-homolog.sh"
+    - ssh -o StrictHostKeyChecking=no $HOMOLOG_USER@$HOMOLOG_HOST "mkdir -p /home/ubuntu/app && mv /tmp/*.jar /home/ubuntu/app/ && ./deploy-homolog.sh"
   only:
     - develop
   when: manual
@@ -108,22 +95,18 @@ deploy-homolog:
 deploy-prod:
   stage: deploy
   dependencies:
-    - build
+    - package
   before_script:
-    - cd $PROJECT_DIR
-    - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client git -y )'
+    - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
     - eval $(ssh-agent -s)
     - echo "$PROD_SSH_KEY" | tr -d '\r' | ssh-add -
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
     - ssh-keyscan -H $PROD_HOST >> ~/.ssh/known_hosts
-    - chmod 600 ~/.ssh/known_hosts
   script:
-    - echo "Iniciando deploy Producao..."
-    - ls -la target/*.jar
+    - cd ${PROJECT_DIR}
     - scp -o StrictHostKeyChecking=no target/*.jar $PROD_USER@$PROD_HOST:/tmp/
-    - ssh -o StrictHostKeyChecking=no $PROD_USER@$PROD_HOST "mkdir -p /home/ec2-user/app && mv /tmp/*.jar /home/ec2-user/app/"
-    - ssh -o StrictHostKeyChecking=no $PROD_USER@$PROD_HOST "cd /home/ec2-user && chmod +x deploy-prod.sh && ./deploy-prod.sh"
+    - ssh -o StrictHostKeyChecking=no $PROD_USER@$PROD_HOST "mkdir -p /home/ec2-user/app && mv /tmp/*.jar /home/ec2-user/app/ && ./deploy-prod.sh"
   only:
     - main
   when: manual
