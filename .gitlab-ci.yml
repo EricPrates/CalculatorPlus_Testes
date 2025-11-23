@@ -1,0 +1,92 @@
+image: maven:3.9.6-eclipse-temurin-17
+
+stages:
+  - build
+  - test
+  - quality
+  - deploy
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
+  PROJECT_NAME: "calculator-plus"
+
+cache:
+  paths:
+    - .m2/repository
+    - target/
+
+build:
+  stage: build
+  script:
+    - mvn clean compile -DskipTests
+    - echo "JAR_NAME=$(mvn help:evaluate -Dexpression=project.build.finalName -q -DforceStdout).jar" >> build.env
+  artifacts:
+    paths:
+      - target/*.jar
+    reports:
+      dotenv: build.env
+
+test:
+  stage: test
+  dependencies:
+    - build
+  script:
+    - mvn test
+  artifacts:
+    when: always
+    paths:
+      - target/surefire-reports/
+
+quality:
+  stage: quality
+  dependencies:
+    - build
+  script:
+    - mvn checkstyle:checkstyle
+    - mvn pmd:pmd
+    - mvn spotbugs:spotbugs
+  artifacts:
+    when: always
+    paths:
+      - target/site/
+      - target/checkstyle-result.xml
+      - target/pmd.xml
+      - target/spotbugs.xml
+    expire_in: 1 week
+
+deploy-homolog:
+  stage: deploy
+  dependencies:
+    - build
+  only:
+    - develop
+  before_script:
+    - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
+    - eval $(ssh-agent -s)
+    - echo "$HOMOLOG_SSH_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan -H $HOMOLOG_HOST >> ~/.ssh/known_hosts
+  script:
+    - echo "Iniciando deploy Homologacao..."
+    - scp -r target/*.jar $HOMOLOG_USER@$HOMOLOG_HOST:/home/ubuntu/target/
+    - ssh $HOMOLOG_USER@$HOMOLOG_HOST "cd /home/ubuntu && ./deploy-homolog.sh"
+
+deploy-prod:
+  stage: deploy
+  dependencies:
+    - build
+  only:
+    - main
+  before_script:
+    - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
+    - eval $(ssh-agent -s)
+    - echo "$PROD_SSH_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan -H $PROD_HOST >> ~/.ssh/known_hosts
+  script:
+    - echo "Iniciando deploy Producao..."
+    - scp -r target/*.jar $PROD_USER@$PROD_HOST:/home/ec2-user/target/
+    - ssh $PROD_USER@$PROD_HOST "cd /home/ec2-user && ./deploy-prod.sh"
+  when: manual
