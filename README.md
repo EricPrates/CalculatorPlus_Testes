@@ -1,4 +1,4 @@
-# CalculatorPlus implementação de nova funcionalidade
+# CalculatorPlus desisti de implementar nova funcionalidade
 
 
 
