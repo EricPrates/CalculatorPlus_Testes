@@ -79,10 +79,10 @@ deploy-homolog:
     - eval $(ssh-agent -s)
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
-    - echo "$HOMOLOG_SSH_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+    - echo -e "$HOMOLOG_SSH_KEY" > ~/.ssh/id_rsa
     - chmod 600 ~/.ssh/id_rsa
-    - ssh-add ~/.ssh/id_rsa
     - ssh-keyscan -H $HOMOLOG_HOST >> ~/.ssh/known_hosts
+    - ssh-add ~/.ssh/id_rsa
   script:
     - cd ${PROJECT_DIR}
     - ls -lh target/*.jar
