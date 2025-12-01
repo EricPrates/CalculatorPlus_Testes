@@ -79,16 +79,16 @@ deploy-homolog:
     - eval $(ssh-agent -s)
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
-    - echo -e "$HOMOLOG_SSH_KEY" > ~/.ssh/id_rsa
+    - echo "$HOMOLOG_SSH_KEY" | tr -d '\r' > ~/.ssh/id_rsa
     - chmod 600 ~/.ssh/id_rsa
-    - ssh-keyscan -H $HOMOLOG_HOST >> ~/.ssh/known_hosts
     - ssh-add ~/.ssh/id_rsa
+    - ssh-keyscan -H $HOMOLOG_HOST >> ~/.ssh/known_hosts
   script:
     - cd ${PROJECT_DIR}
     - ls -lh target/*.jar
     - JAR_FILE=$(ls target/*.jar | head -n 1)
     - echo "Copiando $JAR_FILE para servidor..."
-    - scp -o StrictHostKeyChecking=no $JAR_FILE $HOMOLOG_USER@$HOMOLOG_HOST:/home/ubuntu/target/CalculatorPlus-1.0.0.jar
+    - scp -o StrictHostKeyChecking=no $JAR_FILE $HOMOLOG_USER@$HOMOLOG_HOST:/tmp/calculator-plus.jar
     - ssh -o StrictHostKeyChecking=no $HOMOLOG_USER@$HOMOLOG_HOST "cd /home/ubuntu && ./deploy-homolog.sh"
   only:
     - develop
@@ -111,7 +111,7 @@ deploy-prod:
     - ls -lh target/*.jar
     - JAR_FILE=$(ls target/*.jar | head -n 1)
     - echo "Copiando $JAR_FILE para servidor..."
-    - scp -o StrictHostKeyChecking=no $JAR_FILE $PROD_USER@$PROD_HOST:/home/ubuntu/target/CalculatorPlus-1.0.0.jar
-    - ssh -o StrictHostKeyChecking=no $PROD_USER@$PROD_HOST "cd /home/ubuntu && ./deploy-homolog.sh"
+    - scp -o StrictHostKeyChecking=no $JAR_FILE $PROD_USER@$PROD_HOST:/tmp/calculator-plus.jar
+    - ssh -o StrictHostKeyChecking=no $PROD_USER@$PROD_HOST "cd /home/ec2-user && ./deploy-prod.sh"
   only:
     - main
