@@ -31,8 +31,14 @@ import br.edu.calc.plus.config.security.user.UserDetailsServiceImpl;
         jsr250Enabled = true)
 public class SecurityConfiguration extends WebSecurityConfigurerAdapter {
 
+//    @Autowired
+//    PasswordEncoder passwordEncoder;
+    
     @Autowired
     private UserDetailsServiceImpl userDetailsService;
+    
+    @Autowired
+    private PasswordEncoder password;
     
     // Configuracoes de recursos estaticos(js, css, imagens, etc.)
     @Override
@@ -69,7 +75,7 @@ public class SecurityConfiguration extends WebSecurityConfigurerAdapter {
     @Override
     protected void configure(AuthenticationManagerBuilder builder) throws Exception {
         builder.userDetailsService(userDetailsService)
-                .passwordEncoder(passwordEncoder());
+                .passwordEncoder(password);
     }
     
     
