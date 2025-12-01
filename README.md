@@ -1,4 +1,4 @@
-# CalculatorPlus vers 2 na hotfix
+# CalculatorPlus implementação de nova funcionalidade
 
 
 
