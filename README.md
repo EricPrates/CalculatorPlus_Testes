@@ -1,6 +1,6 @@
-# CalculatorPlus desisti de implementar nova funcionalidade
+# CalculatorPlus
 
-
+correção de erro
 
 ## Getting started
 
