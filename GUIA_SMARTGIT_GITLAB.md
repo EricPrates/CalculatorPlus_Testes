@@ -1,5 +1,17 @@
 # Guia Completo: SmartGit + Git + GitLab
+#Comandos Servidor produção
+entrar na pasta do projeto
+ssh -i ~/Aws_vianna_2025_teste.pem ec2-user@52.54.34.39
 
+#Comandos Servidor homologação
+entrar na pasta do projeto
+
+ssh -i ~/Aws_vianna_2025_teste.pem ubuntu@44.219.93.219
+ssh -i ~/Aws_vianna_2025_teste.pem ec2-user@52.54.34.39
+#Homologação
+#IP: http://44.219.93.219:9000
+#Produção
+#IP: http://52.54.34.39:80
 ## 1. SMARTGIT - Interface Gráfica
 
 ### 1.1 Abrir Repositório
