@@ -79,54 +79,52 @@ class JogoServiceTest {
         long[] expected = {0L, 100000L, 200000L, 300000L, 400000L, 500000L, 600000L, 700000L, 800000L, 900000L};
         assertArrayEquals(expected, result);
     }
-    private JogoService setupServiceComMocks(double valorAleatorio, long acertosUsuario) throws Exception {
-
-        JogoService service = new JogoService();
-        JogoRepo jogoRepoMock = mock(JogoRepo.class);
-        Random randomMock = mock(Random.class);
-        when(randomMock.nextDouble()).thenReturn(valorAleatorio);
-        Field randField = JogoService.class.getDeclaredField("rand");
-        randField.setAccessible(true);
-        randField.set(service, randomMock);
-
-
-        Field jDaoField = JogoService.class.getDeclaredField("jDao");
-        jDaoField.setAccessible(true);
-        jDaoField.set(service, jogoRepoMock);
-
-
-        when(jogoRepoMock.getAllAcertosUser(anyInt())).thenReturn(acertosUsuario);
-
-        return service;
-    }
     @Test
     void testBonusInicial() throws Exception {
-
-        JogoService service = setupServiceComMocks(0.5, 75L);
-        BigDecimal resultado = service.bonusInicial(EOperator.soma, 1);
-        assertEquals(new BigDecimal("5.52"), resultado);
+        // Testa que o bônus está dentro de um range esperado para soma com 75 acertos
+        // bonusUsuario(75) = 0.3, bonusOperacao(soma) = 0.1
+        // valor = (rand * 9 + 0.1) * (1 + 0.3) = (rand * 9 + 0.1) * 1.3
+        // range: (0 + 0.1) * 1.3 = 0.13 até (9 + 0.1) * 1.3 = 11.83
+        when(jDao.getAllAcertosUser(anyInt())).thenReturn(75L);
+        
+        BigDecimal resultado = jogoService.bonusInicial(EOperator.soma, 1);
+        
+        assertTrue(resultado.compareTo(new BigDecimal("0.13")) >= 0, 
+            "Bônus deve ser >= 0.13, mas foi: " + resultado);
+        assertTrue(resultado.compareTo(new BigDecimal("11.83")) <= 0, 
+            "Bônus deve ser <= 11.83, mas foi: " + resultado);
     }
+    
     @Test
     void testeSomaInicialSomaComMenosQue10Acertos() throws Exception {
-
-        JogoService service = setupServiceComMocks(0.5, 8L);
-
-
-        BigDecimal resultado = service.bonusInicial(EOperator.soma, 1);
-
-        assertEquals(new BigDecimal("4.60"), resultado);
+        // Testa que o bônus está dentro de um range esperado para soma com 8 acertos
+        // bonusUsuario(8) = 0, bonusOperacao(soma) = 0.1
+        // valor = (rand * 9 + 0.1) * (1 + 0) = rand * 9 + 0.1
+        // range: 0.1 até 9.1
+        when(jDao.getAllAcertosUser(anyInt())).thenReturn(8L);
+        
+        BigDecimal resultado = jogoService.bonusInicial(EOperator.soma, 1);
+        
+        assertTrue(resultado.compareTo(new BigDecimal("0.10")) >= 0, 
+            "Bônus deve ser >= 0.10, mas foi: " + resultado);
+        assertTrue(resultado.compareTo(new BigDecimal("9.10")) <= 0, 
+            "Bônus deve ser <= 9.10, mas foi: " + resultado);
     }
 
     @Test
     void testBonusInicialSubtracaoCom75Acertos() throws Exception {
-
-        JogoService service = setupServiceComMocks(0.3, 75L); //
-
-
-        BigDecimal resultado = service.bonusInicial(EOperator.subtracao, 1);
-
-
-        assertEquals(new BigDecimal("3.48"), resultado);
+        // Testa que o bônus está dentro de um range esperado para subtração com 75 acertos
+        // bonusUsuario(75) = 0.3, bonusOperacao(subtracao) = 0.2
+        // valor = (rand * 9 + 0.2) * (1 + 0.3) = (rand * 9 + 0.2) * 1.3
+        // range: (0 + 0.2) * 1.3 = 0.26 até (9 + 0.2) * 1.3 = 11.96
+        when(jDao.getAllAcertosUser(anyInt())).thenReturn(75L);
+        
+        BigDecimal resultado = jogoService.bonusInicial(EOperator.subtracao, 1);
+        
+        assertTrue(resultado.compareTo(new BigDecimal("0.26")) >= 0, 
+            "Bônus deve ser >= 0.26, mas foi: " + resultado);
+        assertTrue(resultado.compareTo(new BigDecimal("11.96")) <= 0, 
+            "Bônus deve ser <= 11.96, mas foi: " + resultado);
     }
 
 

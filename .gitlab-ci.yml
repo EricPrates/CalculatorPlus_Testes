@@ -1,0 +1,118 @@
+image: maven:3.9.6-eclipse-temurin-17
+
+stages:
+  - compile
+  - test
+  - static-analysis
+  - deploy
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository -Dhttps.protocols=TLSv1.2"
+  PROJECT_DIR: "entrega02/CalculatorPlusProject"
+
+cache:
+  key: "${CI_COMMIT_REF_SLUG}"
+  paths:
+    - .m2/repository/
+    - ${PROJECT_DIR}/target/
+
+compile:
+  stage: compile
+  script:
+    - cd ${PROJECT_DIR}
+    - mvn clean compile -DskipTests
+  artifacts:
+    paths:
+      - ${PROJECT_DIR}/target/classes/
+
+test:
+  stage: test
+  dependencies:
+    - compile
+  script:
+    - cd ${PROJECT_DIR}
+    - mvn test -Dtest="!funcional.**"
+  artifacts:
+    when: always
+    paths:
+      - ${PROJECT_DIR}/target/surefire-reports/
+    reports:
+      junit: ${PROJECT_DIR}/target/surefire-reports/*.xml
+
+static-analysis:
+  stage: static-analysis
+  dependencies:
+    - compile
+  script:
+    - cd ${PROJECT_DIR}
+    - mvn checkstyle:checkstyle
+    - mvn pmd:pmd
+    - mvn spotbugs:spotbugs
+  artifacts:
+    when: always
+    paths:
+      - ${PROJECT_DIR}/target/site/
+      - ${PROJECT_DIR}/target/checkstyle-result.xml
+      - ${PROJECT_DIR}/target/pmd.xml
+      - ${PROJECT_DIR}/target/spotbugs.xml
+
+package:
+  stage: test
+  dependencies:
+    - compile
+  script:
+    - cd ${PROJECT_DIR}
+    - mvn package -DskipTests
+    - echo "JAR_NAME=$(mvn help:evaluate -Dexpression=project.build.finalName -q -DforceStdout).jar" > ../../package.env
+  artifacts:
+    paths:
+      - ${PROJECT_DIR}/target/*.jar
+    reports:
+      dotenv: ../../package.env
+
+deploy-homolog:
+  stage: deploy
+  dependencies:
+    - package
+  before_script:
+    - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
+    - eval $(ssh-agent -s)
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - echo "$HOMOLOG_SSH_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    - ssh-add ~/.ssh/id_rsa
+    - echo "DEBUG - HOMOLOG_HOST=$HOMOLOG_HOST"
+    - test -n "$HOMOLOG_HOST" && ssh-keyscan -H $HOMOLOG_HOST >> ~/.ssh/known_hosts || echo "HOMOLOG_HOST vazio, pulando ssh-keyscan"
+  script:
+    - cd ${PROJECT_DIR}
+    - ls -lh target/*.jar
+    - JAR_FILE=$(ls target/*.jar | head -n 1)
+    - echo "Copiando $JAR_FILE para servidor..."
+    - scp -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null $JAR_FILE $HOMOLOG_USER@$HOMOLOG_HOST:/tmp/calculator-plus.jar
+    - ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null $HOMOLOG_USER@$HOMOLOG_HOST "cd /home/ubuntu && ./deploy-homolog.sh"
+  only:
+    - develop
+
+deploy-prod:
+  stage: deploy
+  dependencies:
+    - package
+  before_script:
+    - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
+    - eval $(ssh-agent -s)
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - echo "$PROD_SSH_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    - ssh-add ~/.ssh/id_rsa
+    - ssh-keyscan -H $PROD_HOST >> ~/.ssh/known_hosts
+  script:
+    - cd ${PROJECT_DIR}
+    - ls -lh target/*.jar
+    - JAR_FILE=$(ls target/*.jar | head -n 1)
+    - echo "Copiando $JAR_FILE para servidor..."
+    - scp -o StrictHostKeyChecking=no $JAR_FILE $PROD_USER@$PROD_HOST:/tmp/calculator-plus.jar
+    - ssh -o StrictHostKeyChecking=no $PROD_USER@$PROD_HOST "cd /home/ec2-user && ./deploy-prod.sh"
+  only:
+    - main
